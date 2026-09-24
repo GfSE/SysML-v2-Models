@@ -1,11 +1,11 @@
-package Domain {
+package DomainPackage {
 	
 	private import ScalarValues::*;
 	private import ISQ::*;
 	private import SI::*;
 	private import ParametersOfInterestMetadata::*;
 	private import OperationalUseCaseActions::*;
-	private import MiningFrigate::*;
+	private import MiningFrigatePackage::*;
 	private import CauseAndEffect::*;
     private import CausationConnections::*;
 	
@@ -20,7 +20,9 @@ package Domain {
         part miningCorporation: MiningCorporation;
         part drone : Drone[1..*];
     }
-    
+    part domain : Domain;
+
+    // Definitions of domain objects
     part def Spaceship {
     	#mop cargoCapacity : Real;       // Maximum ore cargo capacity (m³)
         #mop survivalProbability : Real; // Probability of surviving an operation (%)
@@ -33,8 +35,6 @@ package Domain {
         attribute dockingTime : Real; // seconds, the time required to dock and offload ore (STRQ08)
         attribute shieldStrength : Real ; //Strength of the core shield (STRQ03)
     }
-
-    // Definitions of domain objects
   
     part def MiningCorporation {
          #moe minimumProfit : Real {
@@ -77,7 +77,7 @@ package Domain {
              */
         }          // %
 
-        #moe fleetSizeEffectiveness : Real {
+        #moe fleetSizeEffectiveness : Integer {
             doc /* Definition: Measures how effectively fleet size contributes to mining efficiency.
              * Relevance: Avoids over-scaling, which could increase operational costs.
              * Optimization: Balance fleet size with profit margins, avoiding unnecessary ship deployment.
@@ -126,31 +126,28 @@ package Domain {
              */
         }          // %
         
-        //exhibits a predefined state
-        part miningFrigate : MiningFrigate::MiningFrigate [1..*] {
-        	exhibit MiningFrigate::miningFrigatesStates {
-    			in miningFrigates = miningFrigate; 
-    		}
+        part miningFrigate : MiningFrigate [1..*]{
+
     		// Cause and Effect Occurrences
-	        event occurrence MiningRateIncreases;
-	        event occurrence CargoCapacityIncreases;
-	        event occurrence ShieldStrengthIncreases;
-	        event occurrence ThreatDetectionImproves;
-	        event occurrence DroneOperationsImprove;
-	        event occurrence WarpSpeedIncreases;
-	        event occurrence FleetCoordinationImproves;
-	
-	        event occurrence OreYieldIncreases;
-	        event occurrence DowntimeReduces;
-	        event occurrence SurvivabilityEnhances;
-	        event occurrence ThreatResponseImproves;
-	        event occurrence OperationalEfficiencyIncreases;
-	        event occurrence OreExtractionEfficiencyIncreases;
-	        event occurrence ProfitabilityMaximizes;
+	        timeslice miningRateIncreases;
+	        timeslice cargoCapacityIncreases;
+	        timeslice shieldStrengthIncreases;
+	        timeslice threatDetectionImproves;
+	        timeslice droneOperationsImprove;
+	        timeslice warpSpeedIncreases;
+	        
         }
         part rorqual : Rorqual [1..*];
         ref part pilotPod : PilotPod [1..*] ;
-        part fleet : Fleet [1..*];
+        part fleet : Fleet [1..*]{
+            timeslice fleetCoordinationImproves;
+            timeslice downtimeReduces;
+	        timeslice survivabilityEnhances;
+	        timeslice threatResponseImproves;
+	        timeslice operationalEfficiencyIncreases;
+	        timeslice oreExtractionEfficiencyIncreases;
+	        timeslice profitabilityMaximizes;
+        }
         
         //interactions at the enterprise level
         occurrence def MiningAsteroid {
@@ -224,6 +221,7 @@ package Domain {
     
     part def Rorqual :> Spaceship {
         #mop oreStorageCapacity : Real; //Rorquals can tractor and store storage containers
+        attribute oreCompressionRatio : Real;
         part oreCompressionUnit : OreCompressionUnit; //Module used to compress Ores
     }
     
@@ -241,6 +239,7 @@ package Domain {
     	#mop oreContent : Real;                // Quantity of ore available (m³)
         #mop depletionRate : Real;             // Rate at which ore is extracted (m³/hour)
         port asteroidOrePort : AsteroidOrePort;
+        timeslice oreYieldIncreases;
     }
 
     part def HostileShip {
@@ -287,7 +286,7 @@ package Domain {
 		out item droneReport : DroneReport;
 	}	
 	
-	// Interface definition
+	// Interfaces definition
     interface def CommandIF {
         end controlSend : PodPort;
         end controlReceive : ~PodPort;
@@ -373,5 +372,16 @@ package Domain {
     item def ScanSignature {
         attribute type: String;
         attribute priority: String;
-    }   
+    }
+    
+    //Views and views definition
+    view def 'Domain Structure View'{
+        satisfy StakeholderConcerns::'Operational profitability';
+
+        filter @SysML::PartUsage;
+    }
+    view 'Mining Frigate structure Table View' : 'Domain Structure View' {
+        expose MiningCorporation::miningFrigate::*;
+        //render asElementTable;
+    }    
 }

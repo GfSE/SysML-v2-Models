@@ -2,12 +2,12 @@ package MiningFrigateRequirementsVerification {
 
     private import MiningFrigateRequirements::*;
     private import StakeholdersDef::*;
-    private import Domain::*;
+    private import DomainPackage::*;
     private import ScalarValues::*;
     private import ISQ::*;
 	private import SI::*;
 	private import VerificationCases::*;
-	private import MiningFrigate::*;
+	private import MiningFrigatePackage::*;
 
 	//Verifications at the problem/operational level
 	//These are incidentally the validation actions for the system/soution level
@@ -15,7 +15,7 @@ package MiningFrigateRequirementsVerification {
 	// Definition of a test rig that includes all necessary verification parts
 	//Verification actions are assigned to the parts of the verification domain
     part def MiningFrigateTestRig {
-        part testMiningFrigate : MiningFrigate::MiningFrigate;
+        part testMiningFrigate : MiningFrigate;
         part testEngineer : ShipEngineer;
         part testEnvironment : TestEnvironment;
         part dataLogger : DataLogger;
@@ -38,7 +38,7 @@ package MiningFrigateRequirementsVerification {
         doc /* The ShipEngieer is both a stakeholder and an actor in the verification domain */
     }	
 	
-	part miningFrigateDUT : MiningFrigate::MiningFrigate {
+	part miningFrigateDUT : MiningFrigate {
 		doc /* The miningFrigateDUT is a test unit */
 		perform action collectData;
 		perform action deployDrones;
@@ -65,7 +65,7 @@ package MiningFrigateRequirementsVerification {
 	// Verification definitions 
     // Verification Definition for Ore Extraction Efficiency
     verification def OreExtractionEfficiencyTest {
-        subject testMiningFrigate : MiningFrigate::MiningFrigate;
+        subject testMiningFrigate : MiningFrigate;
 
         objective oreExtractionEfficiencyVerification {
             // The subject of the verify is automatically bound to "testMiningFrigate".
@@ -76,18 +76,17 @@ package MiningFrigateRequirementsVerification {
 		}
 
         action collectData {
-            in part testMiningFrigate : MiningFrigate::MiningFrigate = OreExtractionEfficiencyTest::testMiningFrigate;
+            in part testMiningFrigate : MiningFrigate = OreExtractionEfficiencyTest::testMiningFrigate;
             out miningRateMeasuredHS : Real ; // High Sec (m³/min)
             out miningRateMeasuredLS : Real; // Low Sec, Null Sec, Wormholes
         }
 
         action evaluateData {
-            in miningRateMeasuredLS = collectData.miningRateMeasuredLS;
+            in evalMiningRateMeasuredLS = collectData.miningRateMeasuredLS;
             out verdict : VerdictKind =
             // Check if mining rates satisfy the OreExtractionEfficiencyRequirement.
             PassIf(oreExtractionEfficiencyRequirementLowSec(
-            	testMiningFrigate,
-                miningRateMeasuredLS));
+            	myMiningFrigate = testMiningFrigate));
         }
 
         return :>> verdict : VerdictKind = evaluateData.verdict;
@@ -95,7 +94,7 @@ package MiningFrigateRequirementsVerification {
 
     // Verification Definition for Cargo Capacity
     verification def CargoCapacityTest {
-        subject testMiningFrigate : MiningFrigate::MiningFrigate;
+        subject testMiningFrigate : MiningFrigate;
 
         objective cargoCapacityVerification {
             // The subject of the verify is automatically bound to "testMiningFrigate".
@@ -107,7 +106,7 @@ package MiningFrigateRequirementsVerification {
         }
 
         action collectData {
-            in part testMiningFrigate : MiningFrigate::MiningFrigate = CargoCapacityTest::testMiningFrigate;
+            in part testMiningFrigate : MiningFrigate = CargoCapacityTest::testMiningFrigate;
             out cargoCapacityMeasured : Real;
         }
 
@@ -116,8 +115,7 @@ package MiningFrigateRequirementsVerification {
             out verdict : VerdictKind =
             // Check if cargo capacity satisfies the CargoCapacityRequirement.
             PassIf(cargoCapacityRequirementLowSec(
-                testMiningFrigate,
-                cargoCapacityMeasured));
+                myMiningFrigate = testMiningFrigate));
         }
 
         return verdict : VerdictKind = evaluateData.verdict;
@@ -125,7 +123,7 @@ package MiningFrigateRequirementsVerification {
 
     // Verification Definition for Survivability
     verification def SurvivabilityTest {
-        subject testMiningFrigate : MiningFrigate::MiningFrigate;
+        subject testMiningFrigate : MiningFrigate;
 
         objective survivabilityVerification {
             // The subject of the verify is automatically bound to "testMiningFrigate".
@@ -137,12 +135,12 @@ package MiningFrigateRequirementsVerification {
         }
 
         action simulateHighSecAttack {
-            in part testMiningFrigate : MiningFrigate::MiningFrigate = SurvivabilityTest::testMiningFrigate;
+            in part testMiningFrigate : MiningFrigate = SurvivabilityTest::testMiningFrigate;
             out shieldStrengthMeasuredHS : Real; // High Sec survivability (DPS)
         }
 
         action simulateLowSecAttack {
-            in part testMiningFrigate : MiningFrigate::MiningFrigate = SurvivabilityTest::testMiningFrigate;
+            in part testMiningFrigate : MiningFrigate = SurvivabilityTest::testMiningFrigate;
             out shieldStrengthMeasuredLS : Real; // Low Sec survivability (DPS)
         }
 
@@ -151,8 +149,7 @@ package MiningFrigateRequirementsVerification {
             out verdict : VerdictKind =
             // Check if shield strength satisfies the SurvivabilityRequirement.
             PassIf(survivabilityRequirementLowSec(
-                testMiningFrigate,
-                shieldStrengthMeasuredLS));
+                myMiningFrigate = testMiningFrigate));
         }
 
         return verdict : VerdictKind = evaluateData.verdict;
@@ -160,7 +157,7 @@ package MiningFrigateRequirementsVerification {
 
     // Verification Definition for Drone Operations
     verification def DroneOperationsTest {
-        subject testMiningFrigate : MiningFrigate::MiningFrigate;
+        subject testMiningFrigate : MiningFrigate;
 
         objective droneOperationsVerification {
             // The subject of the verify is automatically bound to "testMiningFrigate".
@@ -172,7 +169,7 @@ package MiningFrigateRequirementsVerification {
         }
 
         action deployDrones {
-            in part testMiningFrigate : MiningFrigate::MiningFrigate = DroneOperationsTest::testMiningFrigate;
+            in part testMiningFrigate : MiningFrigate = DroneOperationsTest::testMiningFrigate;
             out droneCapacityMeasured : Integer;
         }
 
@@ -181,8 +178,7 @@ package MiningFrigateRequirementsVerification {
             out verdict : VerdictKind =
             // Check if the drone capacity satisfies the DroneOperationsRequirement.
             PassIf(droneOperationsRequirementLowSec(
-                testMiningFrigate,
-                droneCapacityMeasured
+                myMiningFrigate = testMiningFrigate
             ));
         }
 
@@ -191,7 +187,7 @@ package MiningFrigateRequirementsVerification {
 
     // Verification Definition for Threat Detection
     verification def ThreatDetectionTest {
-        subject testMiningFrigate : MiningFrigate::MiningFrigate;
+        subject testMiningFrigate : MiningFrigate;
 
         objective threatDetectionVerification {
             // The subject of the verify is automatically bound to "testMiningFrigate".
@@ -203,7 +199,7 @@ package MiningFrigateRequirementsVerification {
         }
 
         action collectThreatDetectionData {
-            in part testMiningFrigate : MiningFrigate::MiningFrigate = ThreatDetectionTest::testMiningFrigate;
+            in part testMiningFrigate : MiningFrigate = ThreatDetectionTest::testMiningFrigate;
             out threatDetectionRangeMeasured : Real;
         }
 
@@ -212,8 +208,7 @@ package MiningFrigateRequirementsVerification {
             out verdict : VerdictKind =
             // Check if the threat detection range satisfies the ThreatDetectionRequirement.
             PassIf(threatDetectionRequirementLowSec(
-                testMiningFrigate,
-                threatDetectionRangeMeasured
+                myMiningFrigate = testMiningFrigate
             ));
         }
 

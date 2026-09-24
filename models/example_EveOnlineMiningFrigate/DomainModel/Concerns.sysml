@@ -30,14 +30,15 @@ package StakeholderConcerns {
 
     private import ScalarValues::*;
     private import ISQ::*;
-    private import Domain::*;
+    private import DomainPackage::MiningCorporation;
     private import StakeholdersDef::*;
-    private import MiningFrigate::*;
+    private import MiningFrigatePackage::*;
 
+    // The concerns are directly declared without definition, beacuse they aren't going to be reused in the scope of this model.
     // Concerns Derived from the Business Case
 
-    concern def ProfitabilityConcern {
-        subject miningCorporation : Domain::MiningCorporation;
+    concern ProfitabilityConcern {
+        subject miningCorporation : MiningCorporation;
 
         require constraint {
             doc /* The Mining Corporation shall ensure that mining operations generate sufficient ISK/hour 
@@ -47,8 +48,8 @@ package StakeholderConcerns {
         stakeholder miningCEO : MiningCEO;
     }
 
-    concern def OperationalCostsConcern {
-        subject miningCorporation : Domain::MiningCorporation;
+    concern OperationalCostsConcern {
+        subject miningCorporation : MiningCorporation;
 
         require constraint {
             doc /* The Mining Corporation shall minimize operational costs (e.g., ship replacements, 
@@ -58,8 +59,8 @@ package StakeholderConcerns {
         stakeholder operationsManager : OperationsManager;
     }
 
-    concern def ScalabilityConcern  {
-        subject miningCorporation : Domain::MiningCorporation;
+    concern ScalabilityConcern  {
+        subject miningCorporation : MiningCorporation;
 
         assume constraint {
             doc /* The Mining Corporation assumes that mining operations can scale effectively with 
@@ -69,8 +70,8 @@ package StakeholderConcerns {
         stakeholder fleetCommander : FleetCommander;
     }
 
-    concern def MarketResponsivenessConcern  {
-        subject miningCorporation : Domain::MiningCorporation;
+    concern MarketResponsivenessConcern  {
+        subject miningCorporation : MiningCorporation;
 
         require constraint {
             doc /* The Mining Corporation shall adapt mining operations to fluctuating market demands 
@@ -82,8 +83,8 @@ package StakeholderConcerns {
 
     // Concerns Derived from the ConOps
 
-    concern def SecurityConcern  {
-        subject miningFrigate : MiningFrigate::MiningFrigate;
+    concern SecurityConcern  {
+        subject miningFrigate : MiningFrigate;
 
         require constraint {
             doc /* The Mining Frigate shall ensure safety and survivability in hostile environments 
@@ -94,8 +95,8 @@ package StakeholderConcerns {
         stakeholder shipEngineer : ShipEngineer;
     }
 
-    concern def ResourceAvailabilityConcern  {
-        subject miningCorporation : Domain::MiningCorporation;
+    concern ResourceAvailabilityConcern  {
+        subject miningCorporation : MiningCorporation;
 
         require constraint {
             doc /* The Mining Corporation shall ensure sufficient access to high-value asteroids, 
@@ -105,8 +106,8 @@ package StakeholderConcerns {
         stakeholder fleetCommander : FleetCommander;
     }
 
-    concern def DeploymentEfficiencyConcern  {
-        subject miningFrigate : MiningFrigate::MiningFrigate;
+    concern DeploymentEfficiencyConcern  {
+        subject miningFrigate : MiningFrigate;
 
         require constraint {
             doc /* The Mining Frigate shall ensure rapid and efficient movement between resource 
@@ -116,8 +117,8 @@ package StakeholderConcerns {
         stakeholder operationsManager : OperationsManager;
     }
 
-    concern def ThreatNeutralizationConcern  {
-        subject miningFrigate : MiningFrigate::MiningFrigate;
+    concern ThreatNeutralizationConcern  {
+        subject miningFrigate : MiningFrigate;
 
         require constraint {
             doc /* The Mining Frigate shall mitigate risks from NPC pirates and hostile players 
@@ -130,8 +131,8 @@ package StakeholderConcerns {
 
     // Concerns Derived from the MoEs
 
-    concern def TotalProfitabilityConcern  {
-        subject miningCorporation : Domain::MiningCorporation;
+    concern TotalProfitabilityConcern  {
+        subject miningCorporation : MiningCorporation;
 
         require constraint {
             doc /* The Mining Corporation shall maximize the total ISK/hour generated from mining 
@@ -141,8 +142,8 @@ package StakeholderConcerns {
         stakeholder miningCEO : MiningCEO;
     }
 
-    concern def OreYieldConcern  {
-        subject miningFrigate : MiningFrigate::MiningFrigate;
+    concern OreYieldConcern  {
+        subject miningFrigate : MiningFrigate;
 
         require constraint {
             doc /* The Mining Frigate shall maximize ore yield per frigate or fleet while avoiding 
@@ -152,8 +153,8 @@ package StakeholderConcerns {
         stakeholder operationsManager : OperationsManager;
     }
 
-    concern def SurvivabilityConcern  {
-        subject miningFrigate : MiningFrigate::MiningFrigate;
+    concern SurvivabilityConcern  {
+        subject miningFrigate : MiningFrigate;
 
         require constraint {
             doc /* The Mining Frigate shall ensure high survivability in hostile or dangerous environments. */
@@ -163,8 +164,8 @@ package StakeholderConcerns {
         stakeholder shipEngineer : ShipEngineer;
     }
 
-    concern def FleetDeploymentEfficiencyConcern  {
-        subject miningCorporation : Domain::MiningCorporation;
+    concern FleetDeploymentEfficiencyConcern  {
+        subject miningCorporation : MiningCorporation;
 
         require constraint {
             doc /* The Mining Corporation shall ensure optimal fleet deployment to maximize ore extraction 
@@ -175,8 +176,8 @@ package StakeholderConcerns {
         stakeholder operationsManager : OperationsManager;
     }
 
-    concern def OreDeliveryEfficiencyConcern  {
-        subject miningFrigate : MiningFrigate::MiningFrigate;
+    concern OreDeliveryEfficiencyConcern  {
+        subject miningFrigate : MiningFrigate;
 
         require constraint {
             doc /* The Mining Frigate shall ensure fast and efficient transport of mined ore to stations 
@@ -186,8 +187,8 @@ package StakeholderConcerns {
         stakeholder operationsManager : OperationsManager;
     }
 
-    concern def RiskAdjustedProfitabilityConcern {
-        subject miningCorporation : Domain::MiningCorporation;
+    concern RiskAdjustedProfitabilityConcern {
+        subject miningCorporation : MiningCorporation;
 
         require constraint {
             doc /* The Mining Corporation shall balance profitability with the risks of operating in 
@@ -197,5 +198,15 @@ package StakeholderConcerns {
         stakeholder miningCEO : MiningCEO;
         stakeholder fleetCommander : FleetCommander;
     }
+
+    //Viewpoints
+    viewpoint 'Operational profitability'{
+        frame ProfitabilityConcern;
+
+        require constraint {
+            doc /*TBD*/
+        }
+    }
+     
 
 }
