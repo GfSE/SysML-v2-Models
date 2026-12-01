@@ -5,7 +5,9 @@ systems. It is independent of any particular domain or tool: a controller admits
 blocks, or holds an action only when the constraint's violation is observable at
 the decision point, the decision is bound to the evaluated snapshot, an
 independent verifier signs it, and the dispatched action is read back before the
-hold is released.
+hold is released. A retry reuses one stable operation key, the effect is recorded
+with a receipt, and an ambiguous effect is held or refused until reconciliation
+matches.
 
 ## Files
 
@@ -13,14 +15,18 @@ hold is released.
 
 ## What is native SysML v2 here
 
-- `part def` / `part` for the gate, its observation channel, decision event,
-  decision token, verifier, readback, and evidence records.
+- `part def` / `part` for the gate, its operation identity, observation channel,
+  decision event, decision token, verifier, readback, effect record, effect
+  receipt, reconciliation, and evidence records.
 - `enum def` for the typed decision outcomes (`ADMIT`, `BLOCK`, `HOLD`).
 - `constraint def` with reusable parameterized Boolean expressions for channel
-  usability, decision-event well-formedness, token/snapshot binding, verifier
-  independence, pre-dispatch revalidation, and hold-on-mismatch.
+  usability, decision-event well-formedness, token/snapshot and operation-key
+  binding, verifier independence, pre-dispatch revalidation, hold-on-mismatch,
+  stable retry identity, effect-receipt binding, ambiguous-effect holding, and
+  reconciliation of an applied effect.
 - `requirement def` plus `require ... { ... }` bindings, and a `verification def`
-  with `verify` and a typed return value.
+  with `verify`, a typed return value, and a continuity check over the operation
+  key, effect digest, receipt, and reconciliation.
 
 ## What is not enforced by the language
 
@@ -32,8 +38,12 @@ implemented system:
 - production of cryptographic signatures and decision tokens;
 - computation of `hasEvidence`, freshness, and clock comparisons;
 - identity separation between verifier and action owner;
-- persistence of evidence records and decision events;
-- actual command blocking/holding and post-dispatch readback.
+- durable uniqueness and reuse of the operation key across retries;
+- production of effect records, effect receipts, and reconciliation evidence;
+- deciding whether an effect is applied, not applied, or ambiguous;
+- persistence of evidence records, decision events, and effect receipts;
+- actual command blocking/holding, post-dispatch readback, and holding while
+  reconciliation is incomplete.
 
 The model therefore states the required relationships and exposes the exact
 interfaces to implement; it does not claim that SysML execution enforces them.
@@ -48,10 +58,15 @@ interfaces to implement; it does not claim that SysML execution enforces them.
 | Snapshot-bound verdict | `DecisionToken` + `TokenBoundToEvaluatedSnapshot` |
 | Independent signed verifier | `Verifier` + `IndependentVerifier` |
 | Revalidation before dispatch | `RevalidatedBeforeDispatch` |
+| Stable retry identity | `OperationIdentity` + `OperationKeyStable` |
+| Effect record and receipt | `EffectRecord`, `EffectReceipt`, `EffectReceiptBound` |
+| Ambiguous effect | `EffectRecord.ambiguous` + `AmbiguousEffectHeld` |
+| Effect reconciliation | `Reconciliation` + `ReconciliationMatchesAppliedEffect` |
 
 ## Validation
 
-Validated with the parser shipped in this repository's CI:
+The initial revision of this model was validated with the parser shipped in this
+repository's CI:
 
 ```sh
 java -jar CI/language-7.6.2-SNAPSHOT-cli.jar \
@@ -62,6 +77,10 @@ Result: exit code `0`. Output contained only the repository's existing
 `[WARN] Defining symbol for Boolean/Real was not set.` messages, which also
 appear on current models such as `models/SE_Models/HVACSystemRequirements.sysml`.
 
+The operation-identity and reconciliation extension was not locally re-run
+because no Java runtime was available in the authoring environment. CI is the
+validation gate for this revision.
+
 ## Open questions for maintainers
 
 - Is a requirement/verification pair the preferred way to express this pattern,
@@ -70,6 +89,10 @@ appear on current models such as `models/SE_Models/HVACSystemRequirements.sysml`
   or both?
 - Is the `GateDecisionKind` enumeration useful, or should outcomes be modeled as
   separate usage types?
+- Should the operation key be scoped to one action, one external request, or one
+  business transaction?
+- Should an ambiguous effect always be held or refused, or may a human reconcile
+  it within a bounded window?
 
 ## Provenance and disclosure
 
@@ -82,6 +105,7 @@ constraint observability:
 
 - <https://wcgw.world/knowledge-base/sgt-03-via-gate-template/>
 - <https://wcgw.world/knowledge-base/opbpsppcdd-constraint-observability/>
+- <https://dev.to/ravi07/field-note-same-error-opposite-truth-ej2>
 
 The model itself avoids project-specific names and is intended to stand alone.
 It is offered under the repository's existing BSD 3-Clause license; no separate

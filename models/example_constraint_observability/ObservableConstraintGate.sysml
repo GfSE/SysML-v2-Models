@@ -5,7 +5,9 @@ package ObservableConstraintGate {
          A written constraint is treated as an effective control only when its
          violation is observable at the decision point, the decision is
          independently verified and bound to the evaluated snapshot, and the
-         dispatched action is read back before the hold is released. */
+         dispatched action is read back before the hold is released. A retry
+         reuses the operation key, the effect is recorded with a receipt, and
+         an ambiguous effect is held or refused until reconciliation matches. */
 
     enum def GateDecisionKind {
         enum ADMIT;
@@ -34,6 +36,7 @@ package ObservableConstraintGate {
         attribute eventId : String;
         attribute constraintId : String;
         attribute actionId : String;
+        attribute operationKey : String;
         attribute evaluatedSnapshotDigest : String;
         attribute decidedAt : Real;
         attribute revalidatedAt : Real;
@@ -46,6 +49,7 @@ package ObservableConstraintGate {
         attribute eventId : String;
         attribute constraintId : String;
         attribute actionId : String;
+        attribute operationKey : String;
         attribute evaluatedSnapshotDigest : String;
         attribute issuedAt : Real;
     }
@@ -64,13 +68,44 @@ package ObservableConstraintGate {
         attribute commandHold : Boolean;
     }
 
+    part def OperationIdentity {
+        attribute key : String;
+        attribute firstKey : String;
+    }
+
+    part def EffectRecord {
+        attribute operationKey : String;
+        attribute applied : Boolean;
+        attribute ambiguous : Boolean;
+        attribute effectDigest : String;
+        attribute recordedAt : Real;
+    }
+
+    part def EffectReceipt {
+        attribute operationKey : String;
+        attribute effectDigest : String;
+        attribute receiptId : String;
+        attribute recordedAt : Real;
+    }
+
+    part def Reconciliation {
+        attribute operationKey : String;
+        attribute effectDigest : String;
+        attribute matched : Boolean;
+        attribute reconciledAt : Real;
+    }
+
     part def AdmissionGate {
         attribute constraintId : String;
+        part operation : OperationIdentity;
         part observationChannel : ObservationChannel;
         part decision : DecisionEvent;
         part token : DecisionToken;
         part verifier : Verifier;
         part readback : Readback;
+        part effect : EffectRecord;
+        part receipt : EffectReceipt;
+        part reconciliation : Reconciliation;
         part evidence[*] : EvidenceRecord;
     }
 
@@ -98,11 +133,14 @@ package ObservableConstraintGate {
         attribute decisionConstraintId : String;
         attribute tokenActionId : String;
         attribute decisionActionId : String;
+        attribute tokenOperationKey : String;
+        attribute decisionOperationKey : String;
         attribute tokenSnapshot : String;
         attribute decisionSnapshot : String;
         tokenEventId == decisionEventId &&
         tokenConstraintId == decisionConstraintId &&
         tokenActionId == decisionActionId &&
+        tokenOperationKey == decisionOperationKey &&
         tokenSnapshot == decisionSnapshot
     }
 
@@ -126,11 +164,42 @@ package ObservableConstraintGate {
         matches || commandHold
     }
 
+    constraint def OperationKeyStable {
+        attribute operationKey : String;
+        attribute firstOperationKey : String;
+        operationKey != "" && (firstOperationKey == "" || firstOperationKey == operationKey)
+    }
+
+    constraint def EffectReceiptBound {
+        attribute operationKey : String;
+        attribute receiptOperationKey : String;
+        attribute effectDigest : String;
+        attribute receiptEffectDigest : String;
+        operationKey == receiptOperationKey && effectDigest == receiptEffectDigest
+    }
+
+    constraint def AmbiguousEffectHeld {
+        attribute ambiguous : Boolean;
+        attribute commandHold : Boolean;
+        ambiguous == false || commandHold
+    }
+
+    constraint def ReconciliationMatchesAppliedEffect {
+        attribute applied : Boolean;
+        attribute effectDigest : String;
+        attribute reconciliationDigest : String;
+        attribute reconciliationMatches : Boolean;
+        applied == false || (reconciliationMatches && effectDigest == reconciliationDigest)
+    }
+
     requirement def ObservableConstraintAdmissionRequirement {
-        doc /* The gate shall record a well-formed decision event, use a usable
-             observation channel, bind its token to the evaluated snapshot,
-             use an independent verifier, revalidate before dispatch, and hold
-             commands when post-dispatch readback does not match. */
+        doc /* The gate shall record a well-formed decision event with a stable
+             operation key, use a usable observation channel, bind its token to
+             the evaluated snapshot and operation key, use an independent
+             verifier, revalidate before dispatch, bind the effect receipt to the
+             operation and effect digest, hold commands when post-dispatch
+             readback does not match or the effect is ambiguous, and reconcile an
+             applied effect before treating it as complete. */
 
         attribute channelHealthy : Boolean;
         attribute channelFresh : Boolean;
@@ -140,6 +209,8 @@ package ObservableConstraintGate {
         attribute eventId : String;
         attribute constraintId : String;
         attribute actionId : String;
+        attribute operationKey : String;
+        attribute firstOperationKey : String;
         attribute decisionHasEvidence : Boolean;
         attribute tokenEventId : String;
         attribute decisionEventId : String;
@@ -147,6 +218,8 @@ package ObservableConstraintGate {
         attribute decisionConstraintId : String;
         attribute tokenActionId : String;
         attribute decisionActionId : String;
+        attribute tokenOperationKey : String;
+        attribute decisionOperationKey : String;
         attribute tokenSnapshot : String;
         attribute decisionSnapshot : String;
         attribute verifierId : String;
@@ -157,6 +230,13 @@ package ObservableConstraintGate {
         attribute observedAt : Real;
         attribute readbackMatches : Boolean;
         attribute commandHold : Boolean;
+        attribute receiptOperationKey : String;
+        attribute effectDigest : String;
+        attribute receiptEffectDigest : String;
+        attribute effectApplied : Boolean;
+        attribute effectAmbiguous : Boolean;
+        attribute reconciliationDigest : String;
+        attribute reconciliationMatches : Boolean;
 
         require ChannelUsable {
             healthy = channelHealthy;
@@ -178,6 +258,8 @@ package ObservableConstraintGate {
             decisionConstraintId = decisionConstraintId;
             tokenActionId = tokenActionId;
             decisionActionId = decisionActionId;
+            tokenOperationKey = tokenOperationKey;
+            decisionOperationKey = decisionOperationKey;
             tokenSnapshot = tokenSnapshot;
             decisionSnapshot = decisionSnapshot;
         }
@@ -195,6 +277,26 @@ package ObservableConstraintGate {
             matches = readbackMatches;
             commandHold = commandHold;
         }
+        require OperationKeyStable {
+            operationKey = operationKey;
+            firstOperationKey = firstOperationKey;
+        }
+        require EffectReceiptBound {
+            operationKey = operationKey;
+            receiptOperationKey = receiptOperationKey;
+            effectDigest = effectDigest;
+            receiptEffectDigest = receiptEffectDigest;
+        }
+        require AmbiguousEffectHeld {
+            ambiguous = effectAmbiguous;
+            commandHold = commandHold;
+        }
+        require ReconciliationMatchesAppliedEffect {
+            applied = effectApplied;
+            effectDigest = effectDigest;
+            reconciliationDigest = reconciliationDigest;
+            reconciliationMatches = reconciliationMatches;
+        }
     }
 
     part gateUnderTest : AdmissionGate;
@@ -208,6 +310,8 @@ package ObservableConstraintGate {
         eventId = gateUnderTest.decision.eventId;
         constraintId = gateUnderTest.decision.constraintId;
         actionId = gateUnderTest.decision.actionId;
+        operationKey = gateUnderTest.operation.key;
+        firstOperationKey = gateUnderTest.operation.firstKey;
         decisionHasEvidence = gateUnderTest.decision.hasEvidence;
         tokenEventId = gateUnderTest.token.eventId;
         decisionEventId = gateUnderTest.decision.eventId;
@@ -215,6 +319,8 @@ package ObservableConstraintGate {
         decisionConstraintId = gateUnderTest.decision.constraintId;
         tokenActionId = gateUnderTest.token.actionId;
         decisionActionId = gateUnderTest.decision.actionId;
+        tokenOperationKey = gateUnderTest.token.operationKey;
+        decisionOperationKey = gateUnderTest.decision.operationKey;
         tokenSnapshot = gateUnderTest.token.evaluatedSnapshotDigest;
         decisionSnapshot = gateUnderTest.decision.evaluatedSnapshotDigest;
         verifierId = gateUnderTest.verifier.id;
@@ -225,6 +331,13 @@ package ObservableConstraintGate {
         observedAt = gateUnderTest.readback.observedAt;
         readbackMatches = gateUnderTest.readback.matches;
         commandHold = gateUnderTest.readback.commandHold;
+        receiptOperationKey = gateUnderTest.receipt.operationKey;
+        effectDigest = gateUnderTest.effect.effectDigest;
+        receiptEffectDigest = gateUnderTest.receipt.effectDigest;
+        effectApplied = gateUnderTest.effect.applied;
+        effectAmbiguous = gateUnderTest.effect.ambiguous;
+        reconciliationDigest = gateUnderTest.reconciliation.effectDigest;
+        reconciliationMatches = gateUnderTest.reconciliation.matched;
     }
 
     verification def GateReadbackVerification {
@@ -235,7 +348,16 @@ package ObservableConstraintGate {
         action evaluateReadback {
             in matches : Boolean = testGate.readback.matches;
             in hasEvidence : Boolean = testGate.decision.hasEvidence;
-            out admitted : Boolean = matches && hasEvidence;
+            in operationKey : String = testGate.operation.key;
+            in receiptOperationKey : String = testGate.receipt.operationKey;
+            in effectDigest : String = testGate.effect.effectDigest;
+            in receiptEffectDigest : String = testGate.receipt.effectDigest;
+            in reconciliationDigest : String = testGate.reconciliation.effectDigest;
+            in reconciliationMatches : Boolean = testGate.reconciliation.matched;
+            in effectApplied : Boolean = testGate.effect.applied;
+            in effectAmbiguous : Boolean = testGate.effect.ambiguous;
+            in commandHold : Boolean = testGate.readback.commandHold;
+            out admitted : Boolean = matches && hasEvidence && operationKey != "" && operationKey == receiptOperationKey && effectDigest == receiptEffectDigest && effectDigest == reconciliationDigest && (effectApplied == false || reconciliationMatches) && (effectAmbiguous == false || commandHold);
         }
         return :>> admitted : Boolean = evaluateReadback.admitted;
     }
