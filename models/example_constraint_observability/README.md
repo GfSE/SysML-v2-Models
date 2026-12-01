@@ -107,6 +107,24 @@ constraint observability:
 - <https://wcgw.world/knowledge-base/opbpsppcdd-constraint-observability/>
 - <https://dev.to/ravi07/field-note-same-error-opposite-truth-ej2>
 
+### Background mechanism references
+
+These references describe mechanisms named in the model. They are not evidence
+that the field note's incident occurred as reported, and they do not independently
+validate this model.
+
+- Idempotency keys and retry-safe requests: the IETF `Idempotency-Key` HTTP
+  header draft,
+  <https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/>,
+  and Stripe's idempotent requests documentation,
+  <https://docs.stripe.com/api/idempotent_requests>.
+- Durable uniqueness and atomic effect recording: PostgreSQL unique constraints,
+  <https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS>,
+  and the transactional outbox pattern,
+  <https://microservices.io/patterns/data/transactional-outbox.html>.
+- Reconciliation toward observed state: Kubernetes controller documentation,
+  <https://kubernetes.io/docs/concepts/architecture/controller/>.
+
 The model itself avoids project-specific names and is intended to stand alone.
 It is offered under the repository's existing BSD 3-Clause license; no separate
 `LICENSE.md` is added.
